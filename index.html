@@ -1,0 +1,1005 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>BART Live Train ETAs</title>
+
+<style>
+* {
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;
+    -webkit-user-select:none;
+    user-select:none;
+}
+
+input, select, textarea {
+    -webkit-user-select:text;
+    user-select:text;
+}
+
+html {
+    min-height:100%;
+    background:#101827;
+    overscroll-behavior:none;
+}
+
+:root {
+    --bg:#101827;
+    --panel:#1c293b;
+    --panel2:#243449;
+    --border:#34465e;
+    --text:#f1f5f9;
+    --muted:#94a3b8;
+    --blue:#3985e8;
+}
+
+body {
+    margin:0;
+    min-height:100vh;
+    min-height:100dvh;
+    padding:
+        max(12px,env(safe-area-inset-top))
+        max(12px,env(safe-area-inset-right))
+        max(20px,env(safe-area-inset-bottom))
+        max(12px,env(safe-area-inset-left));
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+    overscroll-behavior:none;
+}
+
+.container {
+    width:100%;
+    max-width:1100px;
+    margin:auto;
+}
+
+header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:18px;
+}
+
+h1 {
+    font-size:32px;
+    margin:0;
+    color:#60a5fa;
+}
+
+.subtitle {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:5px;
+}
+
+.status {
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:var(--panel);
+    padding:9px 13px;
+    border-radius:20px;
+    font-size:12px;
+}
+
+.dot {
+    width:9px;
+    height:9px;
+    background:#22c55e;
+    border-radius:50%;
+}
+
+.dot.offline {
+    background:#ef4444;
+}
+
+.stats {
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    margin-bottom:15px;
+}
+
+.stat {
+    background:var(--panel);
+    padding:13px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.stat-label {
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+}
+
+.stat-value {
+    font-size:25px;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+.panel {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px;
+    margin-bottom:15px;
+}
+
+.panel-title {
+    font-size:17px;
+    font-weight:bold;
+    margin-bottom:12px;
+}
+
+.controls {
+    display:flex;
+    gap:9px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+}
+
+select,button {
+    border:0;
+    border-radius:8px;
+    padding:12px;
+    background:var(--panel2);
+    color:white;
+    font-size:14px;
+    min-height:43px;
+}
+
+select {
+    flex:1;
+    min-width:0;
+}
+
+button {
+    cursor:pointer;
+    background:var(--blue);
+    font-weight:bold;
+}
+
+button:active {
+    transform:scale(.98);
+}
+
+.refresh {
+    background:#40516a;
+}
+
+.board {
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+
+.direction-group {
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    border-radius:9px;
+    background:var(--panel2);
+}
+
+.direction-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    font-size:16px;
+    font-weight:bold;
+    padding:13px;
+    background:#101827;
+    border-left:5px solid var(--blue);
+}
+
+.direction-count {
+    font-size:12px;
+    color:var(--muted);
+    font-weight:normal;
+    white-space:nowrap;
+}
+
+.train-list {
+    display:flex;
+    flex-direction:column;
+}
+
+.train {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    padding:15px;
+    border-left:4px solid var(--blue);
+    border-bottom:1px solid var(--border);
+    background:var(--panel2);
+}
+
+.train:last-child {
+    border-bottom:none;
+}
+
+.train-main {
+    min-width:0;
+    flex:1;
+}
+
+.destination {
+    font-weight:bold;
+    font-size:16px;
+}
+
+.station-name {
+    font-size:12px;
+    color:var(--muted);
+    margin-top:4px;
+}
+
+.train-details {
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px 14px;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:9px;
+}
+
+.train-etas {
+    color:#60a5fa;
+    font-size:19px;
+    font-weight:bold;
+    text-align:right;
+    white-space:nowrap;
+    flex-shrink:0;
+}
+
+.empty {
+    color:var(--muted);
+    text-align:center;
+    padding:30px 10px;
+}
+
+.footer {
+    color:var(--muted);
+    text-align:center;
+    font-size:11px;
+    padding:10px;
+    line-height:1.6;
+}
+
+@media(max-width:600px) {
+    h1 {
+        font-size:27px;
+    }
+
+    .stats {
+        gap:6px;
+    }
+
+    .stat {
+        padding:10px 5px;
+    }
+
+    .stat-value {
+        font-size:21px;
+    }
+
+    .panel {
+        padding:10px;
+    }
+
+    .direction-heading {
+        font-size:14px;
+        padding:11px;
+    }
+
+    .train {
+        padding:13px 9px;
+        gap:8px;
+    }
+
+    .destination {
+        font-size:14px;
+    }
+
+    .train-etas {
+        font-size:16px;
+    }
+
+    .train-details {
+        gap:6px 10px;
+        font-size:11px;
+    }
+}
+
+@media(max-width:380px) {
+    .train-etas {
+        font-size:14px;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <div>
+        <h1>BART Live Trains</h1>
+        <div class="subtitle">Bay Area Rapid Transit · Live ETAs</div>
+    </div>
+
+    <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Connecting...</span>
+    </div>
+</header>
+
+<div class="stats">
+    <div class="stat">
+        <div class="stat-label">Stations</div>
+        <div class="stat-value" id="stationCount">--</div>
+    </div>
+
+    <div class="stat">
+        <div class="stat-label">Last Update</div>
+        <div class="stat-value" id="lastUpdate" style="font-size:15px">--</div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">Live Departure Board</div>
+
+    <div class="controls">
+        <select id="stationSelect" onchange="renderBoard()">
+            <option value="ALL">All BART Stations</option>
+        </select>
+
+        <select id="lineSelect" onchange="renderBoard()">
+            <option value="ALL">All Lines</option>
+            <option value="RED">Red Line</option>
+            <option value="ORANGE">Orange Line</option>
+            <option value="YELLOW">Yellow Line</option>
+            <option value="GREEN">Green Line</option>
+            <option value="BLUE">Blue Line</option>
+        </select>
+    </div>
+
+    <div class="controls">
+        <button class="refresh" onclick="refreshData()" style="flex:1">
+            ↻ Refresh Now
+        </button>
+
+        <select id="refreshRate" onchange="setRefreshRate()">
+            <option value="10">10 seconds</option>
+            <option value="15" selected>15 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="60">60 seconds</option>
+        </select>
+    </div>
+
+    <div id="board" class="board">
+        <div class="empty">Loading departures...</div>
+    </div>
+</div>
+
+<div class="footer">
+    Data provided by Bay Area Rapid Transit (BART).<br>
+    Independent application using public BART data. Not an official BART product.<br>
+    <a href="https://www.bart.gov/" style="color:#60a5fa">
+        BART Official Website
+    </a>
+</div>
+
+</div>
+
+<script>
+// ======================================
+// CONFIGURATION
+// ======================================
+
+const API_KEY = "MW9S-E7SL-26DU-VV8V";
+const API = "https://api.bart.gov/api/";
+
+let stations = [];
+let departures = [];
+let refreshTimer = null;
+let isLoading = false;
+
+const COLORS = {
+    RED:"#ed1c24",
+    ORANGE:"#ff9933",
+    YELLOW:"#ffff00",
+    GREEN:"#00a94f",
+    BLUE:"#0099cc"
+};
+
+const LINE_NAMES = {
+    RED:"Red",
+    ORANGE:"Orange",
+    YELLOW:"Yellow",
+    GREEN:"Green",
+    BLUE:"Blue"
+};
+
+const LINE_ORDER = [
+    "RED",
+    "ORANGE",
+    "YELLOW",
+    "GREEN",
+    "BLUE"
+];
+
+// ======================================
+// FALLBACK STATION LIST
+// ======================================
+
+const FALLBACK_STATIONS = [
+    ["12TH", "12th St. Oakland City Center"],
+    ["16TH", "16th St. Mission"],
+    ["19TH", "19th St. Oakland"],
+    ["24TH", "24th St. Mission"],
+    ["ASHB", "Ashby"],
+    ["BALB", "Balboa Park"],
+    ["BAYF", "Bay Fair"],
+    ["CAST", "Castro Valley"],
+    ["CIVC", "Civic Center"],
+    ["COLS", "Coliseum"],
+    ["COLM", "Colma"],
+    ["CONC", "Concord"],
+    ["DALY", "Daly City"],
+    ["DBRK", "Downtown Berkeley"],
+    ["DUBL", "Dublin/Pleasanton"],
+    ["DELN", "El Cerrito del Norte"],
+    ["PLZA", "El Cerrito Plaza"],
+    ["EMBR", "Embarcadero"],
+    ["FRMT", "Fremont"],
+    ["FTVL", "Fruitvale"],
+    ["GLEN", "Glen Park"],
+    ["HAYW", "Hayward"],
+    ["LAFY", "Lafayette"],
+    ["LAKE", "Lake Merritt"],
+    ["MCAR", "MacArthur"],
+    ["MLBR", "Millbrae"],
+    ["MONT", "Montgomery St."],
+    ["NBRK", "North Berkeley"],
+    ["NCON", "North Concord/Martinez"],
+    ["ORIN", "Orinda"],
+    ["PITT", "Pittsburg/Bay Point"],
+    ["PCTR", "Pittsburg Center"],
+    ["PHIL", "Pleasant Hill/Contra Costa Centre"],
+    ["POWL", "Powell St."],
+    ["RICH", "Richmond"],
+    ["ROCK", "Rockridge"],
+    ["SBRN", "San Bruno"],
+    ["SFIA", "San Francisco International Airport"],
+    ["SANL", "San Leandro"],
+    ["SHAY", "South Hayward"],
+    ["SSAN", "South San Francisco"],
+    ["UCTY", "Union City"],
+    ["WCRK", "Walnut Creek"],
+    ["WDUB", "West Dublin/Pleasanton"],
+    ["WOAK", "West Oakland"],
+    ["BERY", "Berryessa/North San Jose"],
+    ["MILP", "Milpitas"],
+    ["WARM", "Warm Springs/South Fremont"],
+    ["OAKL", "Oakland International Airport"]
+].map(([abbr, name]) => ({abbr, name}));
+
+// ======================================
+// HELPERS
+// ======================================
+
+function asArray(value) {
+    if (!value) return [];
+    return Array.isArray(value) ? value : [value];
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[c]);
+}
+
+function getLineColor(color) {
+    return COLORS[String(color || "").toUpperCase()] || "#64748b";
+}
+
+function minutesLabel(value) {
+    const minutes = String(value ?? "").trim();
+
+    if (minutes.toLowerCase() === "leaving" || minutes === "0") {
+        return "Leaving";
+    }
+
+    return minutes + " min";
+}
+
+function getDirection(value) {
+    const direction = String(value || "").trim().toLowerCase();
+
+    if (direction.includes("north")) return "Northbound";
+    if (direction.includes("south")) return "Southbound";
+
+    return "Other";
+}
+
+function etaValue(value) {
+    if (String(value).toLowerCase() === "leaving") return -1;
+
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 9999;
+}
+
+// ======================================
+// API
+// ======================================
+
+async function fetchJSON(url) {
+    const response = await fetch(url, {
+        cache:"no-store"
+    });
+
+    if (!response.ok) {
+        throw new Error("BART API returned HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (data.root?.message?.text) {
+        throw new Error(data.root.message.text);
+    }
+
+    return data;
+}
+
+// ======================================
+// LOAD STATIONS
+// ======================================
+
+async function loadStations() {
+    // Populate immediately with fallback stations.
+    stations = [...FALLBACK_STATIONS];
+
+    stations.sort((a,b) => a.name.localeCompare(b.name));
+
+    populateStationSelect();
+
+    document.getElementById("stationCount").textContent =
+        stations.length;
+
+    // Attempt to retrieve the official station list.
+    try {
+        const url =
+            API + "stn.aspx?cmd=stns&key=" + API_KEY + "&json=y";
+
+        const data = await fetchJSON(url);
+
+        const apiStations = asArray(
+            data.root?.stations?.station
+        )
+        .map(s => ({
+            name:s.name,
+            abbr:s.abbr
+        }))
+        .filter(s => s.name && s.abbr);
+
+        if (apiStations.length > 0) {
+            stations = apiStations;
+
+            stations.sort((a,b) =>
+                a.name.localeCompare(b.name)
+            );
+
+            populateStationSelect();
+
+            document.getElementById("stationCount").textContent =
+                stations.length;
+        }
+
+    } catch (error) {
+        console.warn(
+            "Using built-in BART station list:",
+            error
+        );
+    }
+}
+
+function populateStationSelect() {
+    const select = document.getElementById("stationSelect");
+    const previousValue = select.value || "ALL";
+
+    select.innerHTML =
+        '<option value="ALL">All BART Stations</option>';
+
+    stations.forEach(s => {
+        const option = document.createElement("option");
+
+        option.value = s.abbr;
+        option.textContent = s.name;
+
+        select.appendChild(option);
+    });
+
+    select.value = stations.some(s =>
+        s.abbr === previousValue
+    ) ? previousValue : "ALL";
+}
+
+// ======================================
+// LOAD DEPARTURES
+// ======================================
+
+async function loadDepartures() {
+    const url =
+        API + "etd.aspx?cmd=etd&orig=ALL&key=" +
+        API_KEY + "&json=y";
+
+    const data = await fetchJSON(url);
+
+    const stationData = asArray(data.root?.station);
+
+    let results = [];
+
+    stationData.forEach(station => {
+        asArray(station.etd).forEach(destination => {
+
+            asArray(destination.estimate).forEach(estimate => {
+
+                if (String(estimate.cancelflag) === "1") return;
+
+                results.push({
+                    station:station.abbr,
+                    stationName:station.name,
+                    destination:destination.destination,
+                    destinationAbbr:destination.abbreviation,
+                    minutes:estimate.minutes,
+                    platform:estimate.platform,
+                    direction:estimate.direction,
+                    length:estimate.length,
+                    color:String(estimate.color || "").toUpperCase(),
+                    delay:estimate.delay,
+                    dynamic:estimate.dynamicflag
+                });
+
+            });
+        });
+    });
+
+    departures = results;
+
+    renderBoard();
+}
+
+// ======================================
+// REFRESH
+// ======================================
+
+async function refreshData() {
+    if (isLoading) return;
+
+    isLoading = true;
+
+    document.getElementById("statusText").textContent =
+        "Updating...";
+
+    try {
+        if (!stations.length) {
+            await loadStations();
+        }
+
+        await loadDepartures();
+
+        const now = new Date();
+
+        document.getElementById("lastUpdate").textContent =
+            now.toLocaleTimeString([], {
+                hour:"numeric",
+                minute:"2-digit",
+                second:"2-digit"
+            });
+
+        document.getElementById("statusText").textContent =
+            "Live";
+
+        document.getElementById("statusDot").classList.remove("offline");
+
+    } catch (error) {
+        console.error(error);
+
+        document.getElementById("statusText").textContent =
+            "Connection Error";
+
+        document.getElementById("statusDot").classList.add("offline");
+
+        document.getElementById("board").innerHTML =
+            '<div class="empty">Unable to retrieve BART data. Check your internet connection and try again.</div>';
+    }
+
+    isLoading = false;
+}
+
+function setRefreshRate() {
+    if (refreshTimer) clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(
+        refreshData,
+        Number(document.getElementById("refreshRate").value) * 1000
+    );
+}
+
+// ======================================
+// CONSOLIDATE TRAINS
+// ======================================
+
+function groupTrains(trains) {
+    const groups = new Map();
+
+    trains.forEach(t => {
+
+        const key = [
+            t.station,
+            t.destination,
+            t.platform,
+            t.length,
+            t.color,
+            getDirection(t.direction)
+        ].join("|");
+
+        if (!groups.has(key)) {
+            groups.set(key, {
+                ...t,
+                etas:[]
+            });
+        }
+
+        groups.get(key).etas.push(t.minutes);
+    });
+
+    return Array.from(groups.values());
+}
+
+// ======================================
+// RENDER TRAIN
+// ======================================
+
+function renderTrain(t) {
+    const color = getLineColor(t.color);
+
+    const etas = t.etas
+        .sort((a,b) => etaValue(a) - etaValue(b))
+        .map(minutesLabel)
+        .join(" · ");
+
+    const delay = Number(t.delay || 0);
+
+    return `
+        <div class="train" style="border-left-color:${color}">
+
+            <div class="train-main">
+
+                <div class="destination">
+                    ${escapeHTML(t.destination)}
+                </div>
+
+                <div class="station-name">
+                    ${escapeHTML(t.stationName)}
+                </div>
+
+                <div class="train-details">
+
+                    <span>
+                        Platform ${escapeHTML(t.platform || "--")}
+                    </span>
+
+                    <span>
+                        ${escapeHTML(t.length || "--")} cars
+                    </span>
+
+                    ${delay > 0 ? `
+                        <span>
+                            Delay: ${Math.round(delay / 60)} min
+                        </span>
+                    ` : ""}
+
+                    ${String(t.dynamic) === "1" ? `
+                        <span>Additional service</span>
+                    ` : ""}
+
+                </div>
+            </div>
+
+            <div class="train-etas">
+                ${escapeHTML(etas)}
+            </div>
+
+        </div>
+    `;
+}
+
+// ======================================
+// RENDER BOARD
+// GROUP BY STATION, LINE, AND DIRECTION
+// ======================================
+
+function renderBoard() {
+    const board = document.getElementById("board");
+
+    const stationFilter =
+        document.getElementById("stationSelect").value;
+
+    const lineFilter =
+        document.getElementById("lineSelect").value;
+
+    const filtered = departures.filter(t =>
+        (stationFilter === "ALL" || t.station === stationFilter) &&
+        (lineFilter === "ALL" || t.color === lineFilter)
+    );
+
+    if (!filtered.length) {
+        board.innerHTML =
+            '<div class="empty">No departure estimates available for this selection.</div>';
+        return;
+    }
+
+    const stationGroups = new Map();
+
+    filtered.forEach(t => {
+        if (!stationGroups.has(t.station)) {
+            stationGroups.set(t.station, {
+                name:t.stationName,
+                trains:[]
+            });
+        }
+
+        stationGroups.get(t.station).trains.push(t);
+    });
+
+    const sortedStations = Array.from(stationGroups.entries())
+        .sort((a,b) => a[1].name.localeCompare(b[1].name));
+
+    const directionOrder = [
+        "Northbound",
+        "Southbound",
+        "Other"
+    ];
+
+    let html = "";
+
+    sortedStations.forEach(([stationAbbr, stationGroup]) => {
+
+        let stationHtml = "";
+
+        LINE_ORDER.forEach(line => {
+
+            directionOrder.forEach(direction => {
+
+                const trains = stationGroup.trains.filter(t =>
+                    t.color === line &&
+                    getDirection(t.direction) === direction
+                );
+
+                if (!trains.length) return;
+
+                const groupedTrains = groupTrains(trains);
+
+                groupedTrains.sort((a,b) => {
+                    const aMin = Math.min(...a.etas.map(etaValue));
+                    const bMin = Math.min(...b.etas.map(etaValue));
+
+                    return aMin - bMin;
+                });
+
+                const color = getLineColor(line);
+                const lineName = LINE_NAMES[line] || line;
+
+                const arrow =
+                    direction === "Northbound" ? "↑" :
+                    direction === "Southbound" ? "↓" : "↔";
+
+                stationHtml += `
+                    <div class="direction-group">
+
+                        <div class="direction-heading"
+                             style="border-left-color:${color}">
+
+                            <span>
+                                ${lineName} Line ${arrow} ${direction}
+                            </span>
+
+                            <span class="direction-count">
+                                ${trains.length} departures
+                            </span>
+
+                        </div>
+
+                        <div class="train-list">
+                            ${groupedTrains.map(renderTrain).join("")}
+                        </div>
+
+                    </div>
+                `;
+
+            });
+
+        });
+
+        if (stationHtml) {
+            html += `
+                <div class="station-section">
+
+                    <div style="
+                        font-size:18px;
+                        font-weight:bold;
+                        padding:12px 2px;
+                        color:#60a5fa;
+                    ">
+                        ${escapeHTML(stationGroup.name)}
+                    </div>
+
+                    <div class="board">
+                        ${stationHtml}
+                    </div>
+
+                </div>
+            `;
+        }
+
+    });
+
+    board.innerHTML = html ||
+        '<div class="empty">No departures available.</div>';
+}
+
+// ======================================
+// DISABLE COPY / CUT / PASTE
+// ======================================
+
+document.addEventListener("copy", event => {
+    if (!event.target.closest("input,select,textarea")) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener("cut", event => {
+    if (!event.target.closest("input,textarea")) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener("paste", event => {
+    if (!event.target.closest("input,textarea")) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener("contextmenu", event => {
+    if (!event.target.closest("input,select,textarea")) {
+        event.preventDefault();
+    }
+});
+
+// ======================================
+// START
+// ======================================
+
+refreshData();
+setRefreshRate();
+
+</script>
+</body>
+</html>
